@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   build_test:
-    name: Build and Test
+    name: Test
     runs-on: ubuntu-latest
 
     steps:
@@ -28,9 +28,6 @@ jobs:
 
       - name: Download dependencies
         run: go mod download
-
-      - name: Build
-        run: make build
 
       - name: Test
         run: make test-coverage

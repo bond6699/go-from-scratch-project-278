@@ -1,7 +1,11 @@
 pre-commit:
   parallel: true
   commands:
+    test:
+      run: make test
     lint:
       run: golangci-lint run
+    audit:
+      run: make audit
     secrets:
       run: gitleaks protect --staged --verbose

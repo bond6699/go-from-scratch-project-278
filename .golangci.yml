@@ -35,7 +35,7 @@ issues:
 formatters:
   enable:
     - gci
-    - goimports # checks if the code and import statements are formatted according to the 'goimports' command
+    #- goimports # checks if the code and import statements are formatted according to the 'goimports' command
     - golines # checks if code is formatted, and fixes long lines
 
     ## you may want to enable

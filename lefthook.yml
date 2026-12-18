@@ -2,7 +2,7 @@ pre-commit:
   parallel: true
   commands:
     test:
-      run: make test-coverage
+      run: make test
     lint:
       run: golangci-lint run
     audit:

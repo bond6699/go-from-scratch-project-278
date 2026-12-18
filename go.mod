@@ -1,9 +1,12 @@
-module code
+module app
 
 go 1.27.5
 
 require (
+	github.com/getsentry/sentry-go v0.50.1
+	github.com/getsentry/sentry-go/gin v0.50.1
 	github.com/gin-gonic/gin v1.12.0
+	github.com/joho/godotenv v1.5.1
 	github.com/stretchr/testify v1.12.1
 )
 

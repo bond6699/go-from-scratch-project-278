@@ -5,15 +5,18 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"app/routes"
+	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestPingRoute(t *testing.T) {
-	router := setupRouter()
+	app := gin.Default()
+	routes.Setup(app)
 
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequest(http.MethodGet, "/ping", nil)
-	router.ServeHTTP(w, req)
+	app.ServeHTTP(w, req)
 
 	assert.Equal(t, 200, w.Code)
 	assert.Equal(t, "pong", w.Body.String())

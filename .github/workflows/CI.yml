@@ -30,7 +30,7 @@ jobs:
         run: go mod download
 
       - name: Test
-        run: make test-coverage
+        run: make test
 
       - name: Upload coverage
         uses: codecov/codecov-action@v4

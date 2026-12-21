@@ -8,23 +8,34 @@ import (
 	"github.com/joho/godotenv"
 )
 
-var (
-	ErrLoadEnv = errors.New("failed load .env file: ")
-)
-
 type Config struct {
-	SentryDSN string
+	SentryDSN   string
+	DatabaseURL string
+	DomainURL   string
 }
 
 func Load() (*Config, error) {
-	err := godotenv.Load(".env")
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrLoadEnv, err)
+	if err := godotenv.Load(".env"); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("load .env file: %w", err)
 	}
 
-	config := &Config{
-		SentryDSN: os.Getenv("SENTRY_DSN"),
+	cfg := &Config{
+		SentryDSN:   os.Getenv("SENTRY_DSN"),
+		DatabaseURL: os.Getenv("DATABASE_URL"),
+		DomainURL:   os.Getenv("DOMAIN_URL"),
 	}
 
-	return config, nil
+	if cfg.SentryDSN == "" {
+		return nil, errors.New("SENTRY_DSN is required")
+	}
+
+	if cfg.DatabaseURL == "" {
+		return nil, errors.New("DATABASE_URL is required")
+	}
+
+	if cfg.DomainURL == "" {
+		return nil, errors.New("DOMAIN_URL is required")
+	}
+
+	return cfg, nil
 }

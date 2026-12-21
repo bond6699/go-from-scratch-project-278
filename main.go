@@ -4,6 +4,8 @@ import (
 	"fmt"
 
 	"app/config"
+	"app/database"
+	"app/handlers"
 	"app/logger"
 	"app/middleware"
 	"app/routes"
@@ -12,17 +14,27 @@ import (
 
 func main() {
 	logger.Init()
-	app := gin.Default()
-
 	cfg, err := config.Load()
 	if err != nil {
-		logger.Log.Error(fmt.Sprintf("Fatal load config: %v", err))
+		logger.Log.Error(fmt.Sprint("Fatal loading .env config: %w", err))
 		return
 	}
+	logger.Log.Info("Succes loading .env config")
+
+	db, err := database.Connect(cfg.DatabaseURL)
+	if err != nil {
+		logger.Log.Error(fmt.Sprint("Fatal connect to database: %w", err))
+		return
+	}
+	logger.Log.Info("Succes connect database")
+
+	app := gin.Default()
 
 	middleware.Setup(app)
 	middleware.SentrySetup(app, *cfg)
-	routes.Setup(app)
+
+	h := handlers.New(db.Queries, cfg)
+	routes.Setup(app, h)
 
 	_ = app.Run(":8080")
 }

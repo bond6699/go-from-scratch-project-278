@@ -22,10 +22,14 @@ func main() {
 	logger.Log.Info("Succes loading .env config")
 
 	db, err := database.Connect(cfg.DatabaseURL)
+
 	if err != nil {
 		logger.Log.Error(fmt.Sprint("Fatal connect to database: %w", err))
 		return
 	}
+
+	defer db.Pool.Close()
+
 	logger.Log.Info("Succes connect database")
 
 	app := gin.Default()

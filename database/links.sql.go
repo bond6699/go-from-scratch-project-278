@@ -48,6 +48,18 @@ func (q *Queries) CreateLink(ctx context.Context, arg CreateLinkParams) (CreateL
 	return i, err
 }
 
+const deleteAllLinks = `-- name: DeleteAllLinks :execrows
+DELETE FROM links
+`
+
+func (q *Queries) DeleteAllLinks(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteAllLinks)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteLink = `-- name: DeleteLink :execrows
 DELETE FROM links
 WHERE id = $1
@@ -128,6 +140,32 @@ func (q *Queries) GetLinks(ctx context.Context) ([]GetLinksRow, error) {
 	return items, nil
 }
 
+const getLinksByName = `-- name: GetLinksByName :many
+SELECT id
+FROM links
+WHERE short_name = $1
+`
+
+func (q *Queries) GetLinksByName(ctx context.Context, shortName string) ([]int64, error) {
+	rows, err := q.db.Query(ctx, getLinksByName, shortName)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getLinksPage = `-- name: GetLinksPage :many
 SELECT id, created_at, original_url, short_name, short_url
 FROM links
@@ -179,14 +217,16 @@ const updateLink = `-- name: UpdateLink :one
 UPDATE links
 SET
     original_url = $1,
-    short_name = $2
-WHERE id = $3
+    short_name = $2,
+    short_url = $3
+WHERE id = $4
 RETURNING id, original_url, short_name, short_url
 `
 
 type UpdateLinkParams struct {
 	OriginalUrl string
 	ShortName   string
+	ShortUrl    string
 	ID          int64
 }
 
@@ -198,7 +238,12 @@ type UpdateLinkRow struct {
 }
 
 func (q *Queries) UpdateLink(ctx context.Context, arg UpdateLinkParams) (UpdateLinkRow, error) {
-	row := q.db.QueryRow(ctx, updateLink, arg.OriginalUrl, arg.ShortName, arg.ID)
+	row := q.db.QueryRow(ctx, updateLink,
+		arg.OriginalUrl,
+		arg.ShortName,
+		arg.ShortUrl,
+		arg.ID,
+	)
 	var i UpdateLinkRow
 	err := row.Scan(
 		&i.ID,

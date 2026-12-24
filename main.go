@@ -1,7 +1,7 @@
 package main
 
 import (
-	"fmt"
+	"os"
 
 	"app/config"
 	"app/database"
@@ -12,33 +12,49 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func main() {
+func run() error {
 	logger.Init()
 	cfg, err := config.Load()
 	if err != nil {
-		logger.Log.Error(fmt.Sprint("Fatal loading .env config: %w", err))
-		return
+		logger.Log.Error("fatal loading .env config", "error", err.Error())
+		return err
 	}
 	logger.Log.Info("Succes loading .env config")
 
 	db, err := database.Connect(cfg.DatabaseURL)
 
 	if err != nil {
-		logger.Log.Error(fmt.Sprint("Fatal connect to database: %w", err))
-		return
+		logger.Log.Error("fatal connect to database", "error", err.Error())
+		return err
 	}
 
 	defer db.Pool.Close()
 
 	logger.Log.Info("Succes connect database")
 
-	app := gin.Default()
-
+	app := gin.New()
 	middleware.Setup(app)
-	middleware.SentrySetup(app, *cfg)
+
+	if cfg.SentryDSN != "" {
+		middleware.SentrySetup(app, *cfg)
+	}
 
 	h := handlers.New(db.Queries, cfg)
-	routes.Setup(app, h)
+	routes.SetupAPI(app, h)
+	routes.SetupPing(app)
 
-	_ = app.Run(":8080")
+	err = app.Run(":8080")
+	if err != nil {
+		logger.Log.Error("fatal run GIN http server (app.Run)", "error", err.Error())
+		return err
+	}
+
+	return nil
+}
+
+func main() {
+	err := run()
+	if err != nil {
+		os.Exit(1)
+	}
 }

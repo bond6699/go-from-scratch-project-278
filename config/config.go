@@ -25,10 +25,6 @@ func Load() (*Config, error) {
 		DomainURL:   os.Getenv("DOMAIN_URL"),
 	}
 
-	if cfg.SentryDSN == "" {
-		return nil, errors.New("SENTRY_DSN is required")
-	}
-
 	if cfg.DatabaseURL == "" {
 		return nil, errors.New("DATABASE_URL is required")
 	}

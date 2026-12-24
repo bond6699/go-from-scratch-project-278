@@ -9,9 +9,9 @@ import (
 )
 
 type Link struct {
-	ID          int64
-	OriginalUrl string
-	ShortName   string
-	ShortUrl    string
-	CreatedAt   pgtype.Timestamptz
+	ID          int64              `json:"id"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	OriginalUrl string             `json:"original_url"`
+	ShortName   string             `json:"short_name"`
+	ShortUrl    string             `json:"short_url"`
 }

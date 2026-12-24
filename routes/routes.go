@@ -5,9 +5,11 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func Setup(r *gin.Engine, h *handlers.Handler) {
+func SetupPing(r *gin.Engine) {
 	r.GET("/ping", handlers.GetPing)
+}
 
+func SetupAPI(r *gin.Engine, h *handlers.Handler) {
 	r.GET("/api/links", h.GetLinks)
 	r.GET("/api/links/:id", h.GetLink)
 
@@ -16,5 +18,6 @@ func Setup(r *gin.Engine, h *handlers.Handler) {
 	r.PUT("/api/links/:id", h.UpdateLink)
 
 	r.DELETE("/api/links/:id", h.DeleteLink)
-	r.DELETE("/api/links", h.DeleteAllLinks)
+
+	r.GET("/:shortName", h.Redirect)
 }

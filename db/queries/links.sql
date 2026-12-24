@@ -25,8 +25,8 @@ ORDER BY id
 LIMIT $1
 OFFSET $2;
 
--- name: GetLinksByName :many
-SELECT id
+-- name: GetLinksByName :one
+SELECT id, created_at, original_url, short_name, short_url
 FROM links
 WHERE short_name = $1;
 
@@ -37,12 +37,9 @@ SET
     short_name = $2,
     short_url = $3
 WHERE id = $4
-RETURNING id, original_url, short_name, short_url;
+RETURNING id, created_at, original_url, short_name, short_url;
 
 
 -- name: DeleteLink :execrows
 DELETE FROM links
 WHERE id = $1;
-
--- name: DeleteAllLinks :execrows
-DELETE FROM links;

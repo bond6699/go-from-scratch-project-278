@@ -2,13 +2,11 @@ package database
 
 import (
 	"context"
-	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
-
-var errInitDatabase = errors.New("fatal initialize database")
 
 type Database struct {
 	Pool    *pgxpool.Pool
@@ -16,12 +14,14 @@ type Database struct {
 }
 
 func Connect(dbURL string) (*Database, error) {
-	ctx := context.Background()
+	var connectTimeoutInSeconds = 10
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(connectTimeoutInSeconds)*time.Second)
+	defer cancel()
 
 	pool, err := pgxpool.New(ctx, dbURL)
 
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", errInitDatabase, err)
+		return nil, fmt.Errorf("fatal initialize database: %w", err)
 	}
 
 	db := &Database{

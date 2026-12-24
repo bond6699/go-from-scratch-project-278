@@ -7,8 +7,6 @@ package database
 
 import (
 	"context"
-
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createLink = `-- name: CreateLink :one
@@ -22,22 +20,14 @@ RETURNING id, created_at, original_url, short_name, short_url
 `
 
 type CreateLinkParams struct {
-	OriginalUrl string
-	ShortName   string
-	ShortUrl    string
+	OriginalUrl string `json:"original_url"`
+	ShortName   string `json:"short_name"`
+	ShortUrl    string `json:"short_url"`
 }
 
-type CreateLinkRow struct {
-	ID          int64
-	CreatedAt   pgtype.Timestamptz
-	OriginalUrl string
-	ShortName   string
-	ShortUrl    string
-}
-
-func (q *Queries) CreateLink(ctx context.Context, arg CreateLinkParams) (CreateLinkRow, error) {
+func (q *Queries) CreateLink(ctx context.Context, arg CreateLinkParams) (Link, error) {
 	row := q.db.QueryRow(ctx, createLink, arg.OriginalUrl, arg.ShortName, arg.ShortUrl)
-	var i CreateLinkRow
+	var i Link
 	err := row.Scan(
 		&i.ID,
 		&i.CreatedAt,
@@ -46,18 +36,6 @@ func (q *Queries) CreateLink(ctx context.Context, arg CreateLinkParams) (CreateL
 		&i.ShortUrl,
 	)
 	return i, err
-}
-
-const deleteAllLinks = `-- name: DeleteAllLinks :execrows
-DELETE FROM links
-`
-
-func (q *Queries) DeleteAllLinks(ctx context.Context) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteAllLinks)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
 }
 
 const deleteLink = `-- name: DeleteLink :execrows
@@ -79,17 +57,9 @@ FROM links
 WHERE id = $1
 `
 
-type GetLinkRow struct {
-	ID          int64
-	CreatedAt   pgtype.Timestamptz
-	OriginalUrl string
-	ShortName   string
-	ShortUrl    string
-}
-
-func (q *Queries) GetLink(ctx context.Context, id int64) (GetLinkRow, error) {
+func (q *Queries) GetLink(ctx context.Context, id int64) (Link, error) {
 	row := q.db.QueryRow(ctx, getLink, id)
-	var i GetLinkRow
+	var i Link
 	err := row.Scan(
 		&i.ID,
 		&i.CreatedAt,
@@ -106,23 +76,15 @@ FROM links
 ORDER BY id
 `
 
-type GetLinksRow struct {
-	ID          int64
-	CreatedAt   pgtype.Timestamptz
-	OriginalUrl string
-	ShortName   string
-	ShortUrl    string
-}
-
-func (q *Queries) GetLinks(ctx context.Context) ([]GetLinksRow, error) {
+func (q *Queries) GetLinks(ctx context.Context) ([]Link, error) {
 	rows, err := q.db.Query(ctx, getLinks)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []GetLinksRow
+	var items []Link
 	for rows.Next() {
-		var i GetLinksRow
+		var i Link
 		if err := rows.Scan(
 			&i.ID,
 			&i.CreatedAt,
@@ -140,30 +102,23 @@ func (q *Queries) GetLinks(ctx context.Context) ([]GetLinksRow, error) {
 	return items, nil
 }
 
-const getLinksByName = `-- name: GetLinksByName :many
-SELECT id
+const getLinksByName = `-- name: GetLinksByName :one
+SELECT id, created_at, original_url, short_name, short_url
 FROM links
 WHERE short_name = $1
 `
 
-func (q *Queries) GetLinksByName(ctx context.Context, shortName string) ([]int64, error) {
-	rows, err := q.db.Query(ctx, getLinksByName, shortName)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		items = append(items, id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
+func (q *Queries) GetLinksByName(ctx context.Context, shortName string) (Link, error) {
+	row := q.db.QueryRow(ctx, getLinksByName, shortName)
+	var i Link
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.OriginalUrl,
+		&i.ShortName,
+		&i.ShortUrl,
+	)
+	return i, err
 }
 
 const getLinksPage = `-- name: GetLinksPage :many
@@ -175,27 +130,19 @@ OFFSET $2
 `
 
 type GetLinksPageParams struct {
-	Limit  int32
-	Offset int32
+	Limit  int32 `json:"limit"`
+	Offset int32 `json:"offset"`
 }
 
-type GetLinksPageRow struct {
-	ID          int64
-	CreatedAt   pgtype.Timestamptz
-	OriginalUrl string
-	ShortName   string
-	ShortUrl    string
-}
-
-func (q *Queries) GetLinksPage(ctx context.Context, arg GetLinksPageParams) ([]GetLinksPageRow, error) {
+func (q *Queries) GetLinksPage(ctx context.Context, arg GetLinksPageParams) ([]Link, error) {
 	rows, err := q.db.Query(ctx, getLinksPage, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []GetLinksPageRow
+	var items []Link
 	for rows.Next() {
-		var i GetLinksPageRow
+		var i Link
 		if err := rows.Scan(
 			&i.ID,
 			&i.CreatedAt,
@@ -220,33 +167,27 @@ SET
     short_name = $2,
     short_url = $3
 WHERE id = $4
-RETURNING id, original_url, short_name, short_url
+RETURNING id, created_at, original_url, short_name, short_url
 `
 
 type UpdateLinkParams struct {
-	OriginalUrl string
-	ShortName   string
-	ShortUrl    string
-	ID          int64
+	OriginalUrl string `json:"original_url"`
+	ShortName   string `json:"short_name"`
+	ShortUrl    string `json:"short_url"`
+	ID          int64  `json:"id"`
 }
 
-type UpdateLinkRow struct {
-	ID          int64
-	OriginalUrl string
-	ShortName   string
-	ShortUrl    string
-}
-
-func (q *Queries) UpdateLink(ctx context.Context, arg UpdateLinkParams) (UpdateLinkRow, error) {
+func (q *Queries) UpdateLink(ctx context.Context, arg UpdateLinkParams) (Link, error) {
 	row := q.db.QueryRow(ctx, updateLink,
 		arg.OriginalUrl,
 		arg.ShortName,
 		arg.ShortUrl,
 		arg.ID,
 	)
-	var i UpdateLinkRow
+	var i Link
 	err := row.Scan(
 		&i.ID,
+		&i.CreatedAt,
 		&i.OriginalUrl,
 		&i.ShortName,
 		&i.ShortUrl,

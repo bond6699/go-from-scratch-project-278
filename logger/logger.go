@@ -5,7 +5,7 @@ import (
 	"os"
 )
 
-var Log *slog.Logger
+var Log = slog.Default()
 
 func Init() {
 	opts := &slog.HandlerOptions{

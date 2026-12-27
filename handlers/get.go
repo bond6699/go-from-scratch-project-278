@@ -6,7 +6,6 @@ import (
 	"strconv"
 
 	"app/database"
-	"app/logger"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
 )
@@ -27,7 +26,7 @@ func (h *Handler) GetLinks(c *gin.Context) {
 
 		links, err = h.DB.GetLinksPage(c.Request.Context(), arg)
 		if err != nil {
-			logger.Log.Error("DATABASE ERROR", "error", err)
+			h.Logger.Error("DATABASE ERROR", "error", err)
 			c.JSON(reqInternalError.code, reqInternalError.msg)
 			return
 		}
@@ -36,7 +35,7 @@ func (h *Handler) GetLinks(c *gin.Context) {
 		links, err = h.DB.GetLinks(c.Request.Context())
 
 		if err != nil {
-			logger.Log.Error("DATABASE ERROR", "error", err)
+			h.Logger.Error("DATABASE ERROR", "error", err)
 			c.JSON(reqInternalError.code, reqInternalError.msg)
 			return
 		}
@@ -65,7 +64,7 @@ func (h *Handler) GetLink(c *gin.Context) {
 			return
 		}
 
-		logger.Log.Error("DATABASE ERROR", "error", err)
+		h.Logger.Error("DATABASE ERROR", "error", err)
 		c.JSON(reqInternalError.code, reqInternalError.msg)
 		return
 	}
@@ -83,7 +82,7 @@ func (h *Handler) Redirect(c *gin.Context) {
 			return
 		}
 
-		logger.Log.Error("DATABASE ERROR", "error", err)
+		h.Logger.Error("DATABASE ERROR", "error", err)
 		c.JSON(reqInternalError.code, reqInternalError.msg)
 		return
 	}

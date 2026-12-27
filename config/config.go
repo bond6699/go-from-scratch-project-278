@@ -3,9 +3,15 @@ package config
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 
 	"github.com/joho/godotenv"
+)
+
+var (
+	errDatabaseURLRequired = errors.New("DATABASE_URL is required")
+	errDomainURLRequired   = errors.New("DATABASE_URL is required")
 )
 
 type Config struct {
@@ -14,7 +20,7 @@ type Config struct {
 	DomainURL   string
 }
 
-func Load() (*Config, error) {
+func Load(logger *slog.Logger) (*Config, error) {
 	if err := godotenv.Load(".env"); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, fmt.Errorf("load .env file: %w", err)
 	}
@@ -26,12 +32,15 @@ func Load() (*Config, error) {
 	}
 
 	if cfg.DatabaseURL == "" {
-		return nil, errors.New("DATABASE_URL is required")
+		logger.Error("fatal loading .env config", "error", errDatabaseURLRequired)
+		return nil, errDatabaseURLRequired
 	}
 
 	if cfg.DomainURL == "" {
-		return nil, errors.New("DOMAIN_URL is required")
+		logger.Error("fatal loading .env config", "error", errDomainURLRequired)
+		return nil, errDomainURLRequired
 	}
 
+	logger.Info("succes loading .env config")
 	return cfg, nil
 }

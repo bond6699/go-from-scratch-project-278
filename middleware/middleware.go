@@ -1,9 +1,9 @@
 package middleware
 
 import (
+	"fmt"
 	"net/http"
 
-	"app/logger"
 	"github.com/gin-gonic/gin"
 )
 
@@ -13,7 +13,9 @@ func Setup(r *gin.Engine) {
 }
 
 func RecoveryMiddleware(c *gin.Context, recovered any) {
-	logger.Log.Error("Recovered panic", "panic", recovered)
+	fmt.Fprintf(gin.DefaultErrorWriter,
+		"[Recovery] panic recovered: %v\n", recovered)
+
 	c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{
 		"code":    "internal_server_error",
 		"message": "Internal server error",

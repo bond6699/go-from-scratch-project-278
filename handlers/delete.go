@@ -1,11 +1,12 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 
-	"app/logger"
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5"
 )
 
 func (h *Handler) DeleteLink(c *gin.Context) {
@@ -18,7 +19,11 @@ func (h *Handler) DeleteLink(c *gin.Context) {
 
 	countDeletedLinks, err := h.DB.DeleteLink(c.Request.Context(), linkID)
 	if err != nil {
-		logger.Log.Error("DATABASE ERROR", "error", err)
+		if errors.Is(err, pgx.ErrNoRows) {
+			c.JSON(reqLinkNotFound.code, reqLinkNotFound.msg)
+			return
+		}
+		h.Logger.Error("DATABASE ERROR", "error", err)
 		c.JSON(reqInternalError.code, reqInternalError.msg)
 		return
 	}

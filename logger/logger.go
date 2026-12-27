@@ -5,9 +5,7 @@ import (
 	"os"
 )
 
-var Log = slog.Default()
-
-func Init() {
+func Setup() *slog.Logger {
 	opts := &slog.HandlerOptions{
 		Level:     slog.LevelDebug,
 		AddSource: true,
@@ -15,5 +13,5 @@ func Init() {
 
 	handler := slog.NewTextHandler(os.Stdout, opts)
 
-	Log = slog.New(handler)
+	return slog.New(handler)
 }

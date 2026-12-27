@@ -7,7 +7,6 @@ import (
 	"strconv"
 
 	"app/database"
-	"app/logger"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -26,27 +25,32 @@ func (h *Handler) UpdateLink(c *gin.Context) {
 		return
 	}
 
+	linkData, errGetLink := h.DB.GetLink(c.Request.Context(), linkID)
+	if errGetLink != nil {
+		if errors.Is(errGetLink, pgx.ErrNoRows) {
+			c.JSON(reqLinkNotFound.code, reqLinkNotFound.msg)
+			return
+		}
+
+		h.Logger.Error("DATABASE ERROR", "error", errGetLink)
+		c.JSON(reqInternalError.code, reqInternalError.msg)
+		return
+	}
+
 	var req UpdateLinkRequest
 
 	if err = c.ShouldBindJSON(&req); err != nil {
-		logger.Log.Debug("invalid request body (UpdateLink)", "error", err)
+		reqInvalidBody := newReqErr(http.StatusBadRequest, "invalid body")
+		ok, errMsg := isParseRequestBodyErr(err)
+		if ok {
+			reqInvalidBody = newReqErr(http.StatusBadRequest, errMsg)
+		}
+
 		c.JSON(reqInvalidBody.code, reqInvalidBody.msg)
 		return
 	}
 
 	if req.ShortName == "" {
-		linkData, errGetLink := h.DB.GetLink(c.Request.Context(), linkID)
-		if errGetLink != nil {
-			if errors.Is(errGetLink, pgx.ErrNoRows) {
-				c.JSON(reqLinkNotFound.code, reqLinkNotFound.msg)
-				return
-			}
-
-			logger.Log.Error("DATABASE ERROR", "error", errGetLink)
-			c.JSON(reqInternalError.code, reqInternalError.msg)
-			return
-		}
-
 		req.ShortName = linkData.ShortName
 	}
 
@@ -54,7 +58,7 @@ func (h *Handler) UpdateLink(c *gin.Context) {
 		ID:          linkID,
 		ShortName:   req.ShortName,
 		OriginalUrl: req.OriginalURL,
-		ShortUrl:    fmt.Sprintf("%s/%s", h.Config.DomainURL, req.ShortName),
+		ShortUrl:    fmt.Sprintf("%s/%s", h.DomainURL, req.ShortName),
 	}
 
 	updateLink, err := h.DB.UpdateLink(c.Request.Context(), params)
@@ -70,7 +74,7 @@ func (h *Handler) UpdateLink(c *gin.Context) {
 			return
 		}
 
-		logger.Log.Error("DATABASE ERROR", "error", err)
+		h.Logger.Error("DATABASE ERROR", "error", err)
 		c.JSON(reqInternalError.code, reqInternalError.msg)
 		return
 	}

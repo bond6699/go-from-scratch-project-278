@@ -1,20 +1,20 @@
 package middleware
 
 import (
-	"app/config"
-	"app/logger"
+	"log/slog"
+
 	"github.com/getsentry/sentry-go"
 	sentrygin "github.com/getsentry/sentry-go/gin"
 	"github.com/gin-gonic/gin"
 )
 
-func SentrySetup(r *gin.Engine, cfg config.Config) {
+func SentrySetup(r *gin.Engine, sentryDSN string, logger *slog.Logger) {
 	if err := sentry.Init(sentry.ClientOptions{
-		Dsn: cfg.SentryDSN,
+		Dsn: sentryDSN,
 	}); err != nil {
-		logger.Log.Error("Sentry initialization failed", "error", err)
+		logger.Error("Sentry initialization failed", "error", err)
 	} else {
-		logger.Log.Info("Sentry initialization success")
+		logger.Info("Sentry initialization success")
 	}
 
 	r.Use(sentrygin.New(sentrygin.Options{

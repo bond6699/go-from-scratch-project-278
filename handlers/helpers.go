@@ -1,12 +1,14 @@
 package handlers
 
 import (
+	"crypto/rand"
 	"errors"
-	"math/rand/v2"
+	"math/big"
 	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 )
 
 type RequestError struct {
@@ -19,7 +21,9 @@ func newReqErr(code int, msg string) RequestError {
 }
 
 func parseRangeParams(params string) (int32, int32, error) {
+	params = strings.Replace(params, " ", "", len(params))
 	params = strings.Trim(params, "[]")
+
 	parts := strings.Split(params, ",")
 
 	countParts := 2
@@ -47,7 +51,7 @@ func parseRangeParams(params string) (int32, int32, error) {
 	return int32(offset), int32(limit), nil
 }
 
-func generateShortLinkName() string {
+func generateShortLinkName() (string, error) {
 	digits := "0123456789"
 	lower := "abcdefghijklmnopqrstuvwxyz"
 	upper := "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -55,9 +59,31 @@ func generateShortLinkName() string {
 	alphaNumeric := digits + alpha
 	alphaNumericBytes := []byte(alphaNumeric)
 
-	rand.Shuffle(len(alphaNumericBytes), func(i, j int) {
-		alphaNumericBytes[i], alphaNumericBytes[j] = alphaNumericBytes[j], alphaNumericBytes[i]
-	})
+	shortLinkNameLen := 6
+	shortLinkNameBytes := []byte{}
 
-	return string(alphaNumericBytes[:6])
+	for i := 0; i <= shortLinkNameLen; i++ {
+		n, err := rand.Int(rand.Reader, big.NewInt(int64(len(alphaNumericBytes))))
+		if err != nil {
+			return "", err
+		}
+
+		shortLinkNameBytes = append(shortLinkNameBytes, alphaNumericBytes[n.Int64()])
+	}
+
+	return string(shortLinkNameBytes), nil
+}
+
+func isParseRequestBodyErr(err error) (bool, string) {
+	if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+		for _, fieldErr := range validationErrors {
+			switch fieldErr.Tag() {
+			case "required":
+				return true, "original_url is required"
+			case "url":
+				return true, "original_url must be a URL"
+			}
+		}
+	}
+	return false, ""
 }

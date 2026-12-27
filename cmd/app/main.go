@@ -13,39 +13,34 @@ import (
 )
 
 func run() error {
-	logger.Init()
-	cfg, err := config.Load()
-	if err != nil {
-		logger.Log.Error("fatal loading .env config", "error", err.Error())
-		return err
-	}
-	logger.Log.Info("Succes loading .env config")
+	logger := logger.Setup()
 
-	db, err := database.Connect(cfg.DatabaseURL)
-
+	cfg, err := config.Load(logger)
 	if err != nil {
-		logger.Log.Error("fatal connect to database", "error", err.Error())
 		return err
 	}
 
+	db, err := database.Connect(cfg.DatabaseURL, logger)
+	if err != nil {
+		return err
+	}
 	defer db.Pool.Close()
-
-	logger.Log.Info("Succes connect database")
 
 	app := gin.New()
 	middleware.Setup(app)
 
 	if cfg.SentryDSN != "" {
-		middleware.SentrySetup(app, *cfg)
+		middleware.SentrySetup(app, cfg.SentryDSN, logger)
 	}
 
-	h := handlers.New(db.Queries, cfg)
+	h := handlers.New(db.Queries, cfg.DomainURL, logger)
+
 	routes.SetupAPI(app, h)
 	routes.SetupPing(app)
 
 	err = app.Run(":8080")
 	if err != nil {
-		logger.Log.Error("fatal run GIN http server (app.Run)", "error", err.Error())
+		logger.Error("fatal run GIN http server (app.Run)", "error", err.Error())
 		return err
 	}
 

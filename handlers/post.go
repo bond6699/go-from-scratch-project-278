@@ -6,7 +6,6 @@ import (
 	"net/http"
 
 	"app/database"
-	"app/logger"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -20,7 +19,12 @@ func (h *Handler) CreateLink(c *gin.Context) {
 	var req CreateLinkRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		logger.Log.Debug("invalid request body (CreateLink)", "error", err)
+		reqInvalidBody := newReqErr(http.StatusBadRequest, "invalid body")
+		ok, errMsg := isParseRequestBodyErr(err)
+		if ok {
+			reqInvalidBody = newReqErr(http.StatusBadRequest, errMsg)
+		}
+
 		c.JSON(reqInvalidBody.code, reqInvalidBody.msg)
 		return
 	}
@@ -33,18 +37,25 @@ func (h *Handler) CreateLink(c *gin.Context) {
 	}
 
 	for i := attempts; i > 0; i-- {
-		var shortName string
+		shortName := req.ShortName
 
 		if isAutoGenerateShortName {
-			shortName = generateShortLinkName()
-		} else {
-			shortName = req.ShortName
+			generatedShortName, err := generateShortLinkName()
+			if err != nil {
+				h.Logger.Error("GENERATE SHORTNAME ERROR", "error", err)
+				reqGenerateShortNameError := newReqErr(
+					http.StatusInternalServerError,
+					"fatal generate shortName, try to set manualy",
+				)
+				c.JSON(reqGenerateShortNameError.code, reqGenerateShortNameError.msg)
+			}
+			shortName = generatedShortName
 		}
 
 		params := database.CreateLinkParams{
 			OriginalUrl: req.OriginalURL,
 			ShortName:   shortName,
-			ShortUrl:    fmt.Sprintf("%s/%s", h.Config.DomainURL, shortName),
+			ShortUrl:    fmt.Sprintf("%s/%s", h.DomainURL, shortName),
 		}
 
 		link, err := h.DB.CreateLink(c.Request.Context(), params)
@@ -59,15 +70,15 @@ func (h *Handler) CreateLink(c *gin.Context) {
 				return
 			}
 
-			logger.Log.Error("DATABASE ERROR", "error", err)
+			h.Logger.Error("DATABASE ERROR", "error", err)
 			c.JSON(reqInternalError.code, reqInternalError.msg)
 			return
 		}
 
-		c.JSON(http.StatusCreated, gin.H{"link": link})
+		c.JSON(http.StatusCreated, link)
 		return
 	}
 
-	logger.Log.Error("ERROR generateShortLinkName()", "error", "reach limit generate shortName")
+	h.Logger.Error("ERROR generateShortLinkName()", "error", "reach limit generate shortName")
 	c.JSON(reqInternalError.code, reqInternalError.msg)
 }
